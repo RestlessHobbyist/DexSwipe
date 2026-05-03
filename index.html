@@ -2,12 +2,17 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Pokédex Swipe</title>
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@400;600;700;800&display=swap');
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{height:100%;background:#111;font-family:'Nunito',sans-serif;overflow:hidden}
+/* ── iOS safe-area support ── */
+:root{--safe-b:env(safe-area-inset-bottom,0px);--safe-t:env(safe-area-inset-top,0px)}
 
 /* ═══ LAYOUT ═══ */
 #root{display:flex;height:100%;overflow:hidden;position:relative}
@@ -43,13 +48,13 @@ html,body{height:100%;background:#111;font-family:'Nunito',sans-serif;overflow:h
 .toggle-track::after{content:'';position:absolute;width:16px;height:16px;background:#eee;border-radius:50%;top:2px;left:2px;transition:left .2s}
 .toggle-wrap input:checked+.toggle-track::after{left:20px}
 .select-wrap{position:relative;width:100%}
-.select-wrap select{width:100%;padding:8px 32px 8px 12px;border-radius:8px;border:1.5px solid #333;background:#222;color:#ccc;font-family:'Nunito',sans-serif;font-size:13px;font-weight:600;cursor:pointer;appearance:none;outline:none;transition:border-color .15s}
+.select-wrap select{width:100%;padding:8px 32px 8px 12px;border-radius:8px;border:1.5px solid #333;background:#222;color:#ccc;font-family:'Nunito',sans-serif;font-size:16px;font-weight:600;cursor:pointer;appearance:none;outline:none;transition:border-color .15s}
 .select-wrap select:focus{border-color:#E3350D}
 .select-wrap::after{content:'▾';position:absolute;right:10px;top:50%;transform:translateY(-50%);color:#888;pointer-events:none}
 
 /* ═══ RANDOM TEAM PICKER ═══ */
 .random-row{display:flex;gap:8px;align-items:center}
-.random-input{flex:1;padding:8px 10px;border-radius:8px;border:1.5px solid #333;background:#222;color:#f0f0f0;font-family:'Nunito',sans-serif;font-size:13px;font-weight:700;outline:none;transition:border-color .15s;min-width:0}
+.random-input{flex:1;padding:8px 10px;border-radius:8px;border:1.5px solid #333;background:#222;color:#f0f0f0;font-family:'Nunito',sans-serif;font-size:16px;font-weight:700;outline:none;transition:border-color .15s;min-width:0}
 .random-input:focus{border-color:#E3350D}
 .random-input::placeholder{color:#555}
 .random-btns{display:flex;gap:5px;flex-shrink:0}
@@ -81,6 +86,10 @@ html,body{height:100%;background:#111;font-family:'Nunito',sans-serif;overflow:h
 
 /* ═══ SWIPE CARD ═══ */
 #card-area{position:relative;width:300px;height:380px}
+/* On narrow screens shrink the card to fit */
+@media(max-width:400px){
+  #card-area{width:calc(100vw - 2.5rem);height:calc(100vw - 2.5rem + 60px)}
+}
 .poke-card{position:absolute;inset:0;border-radius:20px;border:1px solid #2a2a2a;background:#1a1a1a;display:flex;flex-direction:column;align-items:center;padding:1.25rem 1.25rem 1rem;cursor:grab;user-select:none;touch-action:none;overflow:hidden;will-change:transform}
 .poke-card:active{cursor:grabbing}
 .type-bg{position:absolute;inset:0;opacity:.1;border-radius:20px;z-index:0}
@@ -270,9 +279,117 @@ html,body{height:100%;background:#111;font-family:'Nunito',sans-serif;overflow:h
 .fave-chip{display:flex;align-items:center;gap:4px;background:#1e1e1e;border:1px solid #2a2a2a;border-radius:999px;padding:2px 9px 2px 2px;font-size:11px;font-weight:700;color:#ccc;text-transform:capitalize}
 .fave-chip img{width:22px;height:22px;object-fit:contain}
 
+/* ═══ MOBILE TEAM BUTTON (top bar, hidden on desktop) ═══ */
+#mobile-team-btn{
+  display:none; /* shown in @media mobile */
+  align-items:center;gap:6px;
+  padding:7px 12px;border-radius:999px;
+  background:#1a1a1a;border:1px solid #2a2a2a;
+  color:#ccc;font-family:'Nunito',sans-serif;font-size:13px;font-weight:700;
+  cursor:pointer;flex-shrink:0;
+}
+#mobile-team-btn:active{background:#252525}
+#mobile-team-btn .heart{color:#E3350D;font-size:15px}
+#mobile-badge{background:#E3350D;color:white;border-radius:999px;font-size:10px;font-weight:800;padding:1px 6px;min-width:18px;text-align:center}
+
+/* ═══ DEX BACKDROP (mobile only, hidden on desktop) ═══ */
+#dex-backdrop{
+  display:none; /* shown in @media mobile */
+  position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:199;
+  opacity:0;transition:opacity .35s;pointer-events:none;
+}
+#dex-backdrop.visible{opacity:1;pointer-events:auto}
+
 /* ═══ TOAST ═══ */
 #toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(60px);background:#eee;color:#111;font-size:13px;font-weight:700;padding:8px 18px;border-radius:999px;opacity:0;transition:opacity .2s,transform .2s;pointer-events:none;z-index:999;white-space:nowrap}
 #toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+/* ═══════════════════════════════════════════════
+   MOBILE  ≤ 600px
+   - Dex becomes a full-screen bottom sheet
+   - Top bar gets a "My Team" button
+   - Card fills available width
+   - Buttons get bigger touch targets
+═══════════════════════════════════════════════ */
+@media(max-width:600px){
+  /* Layout */
+  html,body{overflow:hidden;overscroll-behavior:none}
+  #main{padding:0.5rem 0.75rem;gap:0.6rem}
+
+  /* Top bar */
+  #top-bar{max-width:none}
+  .app-title{font-size:20px}
+
+  /* Screens full width */
+  #screen-filter,#screen-swipe,#screen-done{max-width:none}
+
+  /* Filter-dex row: on mobile the dex is a sheet, so just stack normally */
+  #filter-dex-row{max-width:none;display:block}
+  #filter-dex-row #screen-filter{flex:none;max-width:none}
+
+  /* Hide the desktop side-tab on mobile — replaced by top-bar btn */
+  #dex-tab{display:none}
+
+  /* Show mobile team button in top bar */
+  #mobile-team-btn{display:flex}
+
+  /* Dex sidebar becomes a bottom sheet on mobile */
+  #dex-sidebar{
+    position:fixed;inset:auto 0 0 0;
+    width:100% !important;flex-basis:auto !important;
+    height:0;max-height:88vh;
+    border-radius:20px 20px 0 0;
+    border-left:none !important;
+    border-top:3px solid #880000;
+    box-shadow:0 -8px 32px rgba(0,0,0,.6) !important;
+    overflow:hidden;
+    transition:height .35s cubic-bezier(.4,0,.2,1);
+    z-index:200;
+    align-self:auto;
+  }
+  #dex-sidebar.open{
+    height:88vh;
+    border-left-width:0 !important;
+  }
+  /* Backdrop behind bottom sheet */
+  #dex-backdrop{display:block}
+
+  /* Filter card smaller padding */
+  .filter-card{padding:0.75rem 1rem;gap:0.75rem}
+  .gen-pill{padding:9px 4px;font-size:13px}
+  .type-pill{padding:8px 4px;font-size:12px}
+
+  /* Bigger touch targets for pills */
+  .gen-pill,.type-pill{min-height:36px;display:flex;align-items:center;justify-content:center}
+
+  /* Card area */
+  #card-area{width:calc(100vw - 1.5rem);height:calc(100vw - 1.5rem + 40px);max-width:340px;max-height:420px;margin:0 auto}
+
+  /* Button row */
+  #btn-row{gap:12px}
+  .action-btn{width:62px;height:62px;font-size:26px}
+  #btn-undo{width:46px;height:46px;font-size:18px}
+
+  /* Start button */
+  .start-btn{font-size:20px;padding:14px}
+
+  /* Save bar */
+  .save-bar{gap:8px}
+  .save-btn{padding:8px 14px;font-size:13px}
+
+  /* Detail modal full screen on mobile */
+  #detail-modal{padding:0}
+  #detail-panel{border-radius:0;min-height:100%;margin:0;border:none;padding:1rem}
+
+  /* Toast above bottom sheet */
+  #toast{bottom:calc(16px + var(--safe-b))}
+}
+
+/* Landscape mobile — reduce card height so buttons stay visible */
+@media(max-width:600px) and (orientation:landscape){
+  #card-area{width:min(calc(50vh - 2rem), 280px);height:min(calc(50vh + 20px), 320px)}
+  #main{gap:0.4rem;padding:0.4rem 0.75rem}
+}
 </style>
 </head>
 <body>
@@ -282,6 +399,10 @@ html,body{height:100%;background:#111;font-family:'Nunito',sans-serif;overflow:h
 <div id="main">
   <div id="top-bar">
     <div class="app-title">Pokédex Swipe</div>
+    <!-- Mobile-only My Team button -->
+    <button id="mobile-team-btn" onclick="toggleDex()">
+      <span class="heart">♥</span> My Team <span id="mobile-badge">0</span>
+    </button>
   </div>
 
   <!-- FILTER + DEX ROW -->
@@ -394,6 +515,9 @@ html,body{height:100%;background:#111;font-family:'Nunito',sans-serif;overflow:h
 
   </div><!-- /filter-dex-row -->
 
+  <!-- DEX BACKDROP (mobile bottom-sheet overlay) -->
+  <div id="dex-backdrop" onclick="toggleDex()"></div>
+
   <!-- SWIPE SCREEN -->
   <div id="screen-swipe">
     <div id="progress-wrap">
@@ -441,12 +565,13 @@ html,body{height:100%;background:#111;font-family:'Nunito',sans-serif;overflow:h
 </div>
 
 <div id="toast"></div>
+</div><!-- /root -->
 
 <script>
 /* ══════════════════════════════════════
    CONSTANTS
 ══════════════════════════════════════ */
-const SAVE_KEY = 'pokeswipe_v6';
+const SAVE_KEY = 'pokeswipe_v7';
 
 const GENERATIONS = [
   {label:'Gen I',  name:'generation-i',   range:[1,151],   color:'#E3350D'},
@@ -669,10 +794,13 @@ function toggleDex() {
   document.getElementById('dex-sidebar').classList.toggle('open', dexOpen);
   document.getElementById('dex-tab').classList.toggle('open', dexOpen);
   document.getElementById('filter-dex-row').classList.toggle('dex-open', dexOpen);
+  document.getElementById('dex-backdrop').classList.toggle('visible', dexOpen);
   if (dexOpen) { renderDexGrid(); renderTypeCoverage(); }
 }
 function updateBadge() {
-  document.getElementById('dex-tab-badge').textContent = saveData.favorites.length;
+  const n = saveData.favorites.length;
+  document.getElementById('dex-tab-badge').textContent = n;
+  document.getElementById('mobile-badge').textContent = n;
 }
 
 function renderDexGrid() {
