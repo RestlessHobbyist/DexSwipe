@@ -1,0 +1,519 @@
+
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@400;600;700&display=swap');
+*{box-sizing:border-box;margin:0;padding:0}
+body,#app{font-family:'Nunito',sans-serif}
+#app{min-height:620px;padding:0.75rem 1rem;display:flex;flex-direction:column;align-items:center;gap:0.75rem}
+
+/* ── SCREENS ── */
+#screen-filter,#screen-swipe,#screen-done{width:100%;max-width:460px;display:none;flex-direction:column;align-items:center;gap:0.75rem}
+#screen-filter.active,#screen-swipe.active,#screen-done.active{display:flex}
+
+/* ── HEADER ── */
+.app-title{font-family:'Fredoka One',cursive;font-size:26px;font-weight:400;color:var(--color-text-primary);text-align:center}
+.app-sub{font-size:12px;color:var(--color-text-secondary);text-align:center;margin-top:-4px}
+
+/* ── FILTER SCREEN ── */
+.filter-card{width:100%;background:var(--color-background-primary);border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-lg);padding:1rem 1.25rem;display:flex;flex-direction:column;gap:0.75rem}
+.filter-section-label{font-size:11px;font-weight:700;color:var(--color-text-secondary);text-transform:uppercase;letter-spacing:0.8px;margin-bottom:4px}
+.gen-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.type-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}
+.filter-pill{padding:6px 4px;border-radius:8px;border:1.5px solid var(--color-border-tertiary);background:var(--color-background-secondary);font-size:12px;font-weight:700;color:var(--color-text-secondary);cursor:pointer;text-align:center;transition:all 0.12s;user-select:none}
+.filter-pill.active{border-color:currentColor;background:var(--color-background-primary);color:inherit}
+.filter-pill.all-pill{grid-column:1/-1;font-size:13px}
+
+.toggle-row{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13px;color:var(--color-text-primary);font-weight:600}
+.toggle-wrap{position:relative;width:40px;height:22px;flex-shrink:0}
+.toggle-wrap input{opacity:0;width:0;height:0;position:absolute}
+.toggle-track{position:absolute;inset:0;background:var(--color-background-tertiary);border-radius:999px;border:0.5px solid var(--color-border-secondary);cursor:pointer;transition:background 0.2s}
+.toggle-wrap input:checked+.toggle-track{background:#E3350D}
+.toggle-track::after{content:'';position:absolute;width:16px;height:16px;background:white;border-radius:50%;top:2px;left:2px;transition:left 0.2s}
+.toggle-wrap input:checked+.toggle-track::after{left:20px}
+
+.start-btn{width:100%;padding:12px;border-radius:999px;background:#E3350D;color:white;border:none;font-family:'Fredoka One',cursive;font-size:18px;font-weight:400;cursor:pointer;transition:background 0.12s,transform 0.1s}
+.start-btn:hover{background:#c42d0b;transform:scale(1.01)}
+.start-btn:disabled{background:var(--color-background-tertiary);color:var(--color-text-secondary);cursor:not-allowed;transform:none}
+#session-preview{font-size:12px;color:var(--color-text-secondary);text-align:center}
+
+/* ── SAVE/LOAD BAR ── */
+.save-bar{display:flex;gap:6px;width:100%;justify-content:center;flex-wrap:wrap}
+.save-btn{font-size:12px;font-weight:700;padding:6px 12px;border-radius:8px;border:0.5px solid var(--color-border-secondary);background:var(--color-background-secondary);color:var(--color-text-primary);cursor:pointer;transition:background 0.1s}
+.save-btn:hover{background:var(--color-background-tertiary)}
+.save-btn.danger{border-color:#E3350D40;color:#E3350D}
+.save-btn.danger:hover{background:#fff0ee}
+#import-file{display:none}
+
+/* ── PROGRESS ── */
+#progress-wrap{width:100%;display:flex;flex-direction:column;gap:3px}
+#progress-bar-bg{background:var(--color-background-secondary);border-radius:999px;height:5px;overflow:hidden}
+#progress-bar-fill{height:100%;background:#E3350D;border-radius:999px;transition:width 0.3s}
+#progress-labels{display:flex;justify-content:space-between;font-size:11px;color:var(--color-text-secondary)}
+
+/* ── CARD ── */
+#card-area{position:relative;width:300px;height:380px}
+.poke-card{position:absolute;inset:0;border-radius:20px;border:1.5px solid var(--color-border-secondary);background:var(--color-background-primary);display:flex;flex-direction:column;align-items:center;padding:1.25rem 1.25rem 1rem;cursor:grab;user-select:none;touch-action:none;overflow:hidden;will-change:transform}
+.poke-card:active{cursor:grabbing}
+.type-bg{position:absolute;inset:0;opacity:0.08;border-radius:20px;z-index:0}
+.card-inner{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;width:100%;height:100%}
+.poke-number{font-size:11px;color:var(--color-text-secondary);font-weight:700;align-self:flex-start;letter-spacing:0.5px}
+.poke-img{width:150px;height:150px;object-fit:contain;image-rendering:pixelated;margin:0.1rem 0}
+.poke-name{font-family:'Fredoka One',cursive;font-size:24px;font-weight:400;color:var(--color-text-primary);text-transform:capitalize;margin-bottom:5px}
+.poke-types{display:flex;gap:5px;margin-bottom:8px}
+.type-badge{font-size:10px;font-weight:700;padding:2px 9px;border-radius:999px;text-transform:uppercase;letter-spacing:0.4px}
+.poke-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;width:100%;margin-top:auto}
+.stat-box{background:var(--color-background-secondary);border-radius:7px;padding:4px;text-align:center}
+.stat-lbl{font-size:9px;color:var(--color-text-secondary);font-weight:700}
+.stat-val{font-size:13px;font-weight:700;color:var(--color-text-primary)}
+.swipe-hint{position:absolute;top:44%;transform:translateY(-50%);font-family:'Fredoka One',cursive;font-size:32px;font-weight:400;padding:5px 12px;border-radius:9px;border:3px solid;opacity:0;pointer-events:none;z-index:10;transition:opacity 0.08s}
+.hint-keep{left:14px;color:#3DAA3D;border-color:#3DAA3D;transform:rotate(-15deg) translateY(-50%)}
+.hint-pass{right:14px;color:#E3350D;border-color:#E3350D;transform:rotate(15deg) translateY(-50%)}
+.card-loading{display:flex;align-items:center;justify-content:center;font-size:14px;color:var(--color-text-secondary);border:1.5px dashed var(--color-border-tertiary)}
+@keyframes flyKeep{to{transform:translateX(120%) rotate(25deg);opacity:0}}
+@keyframes flyPass{to{transform:translateX(-120%) rotate(-25deg);opacity:0}}
+.anim-keep{animation:flyKeep 0.32s ease forwards}
+.anim-pass{animation:flyPass 0.32s ease forwards}
+
+/* ── BUTTONS ── */
+#btn-row{display:flex;gap:20px;align-items:center}
+.action-btn{width:58px;height:58px;border-radius:50%;border:1.5px solid var(--color-border-secondary);background:var(--color-background-primary);display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:24px;transition:transform 0.12s,border-color 0.12s,background 0.12s}
+.action-btn:hover{transform:scale(1.13)}
+.btn-pass:hover{border-color:#E3350D;background:#fff0ee}
+.btn-keep:hover{border-color:#3DAA3D;background:#f0fff0}
+
+/* ── FAVOURITES ── */
+#faves-section{width:100%}
+#faves-toggle{display:flex;align-items:center;justify-content:space-between;cursor:pointer;padding:7px 12px;border-radius:10px;background:var(--color-background-secondary);border:0.5px solid var(--color-border-tertiary);font-weight:700;font-size:13px;color:var(--color-text-primary);user-select:none}
+#faves-grid{display:flex;flex-wrap:wrap;gap:5px;padding:8px 2px 2px}
+.fave-chip{display:flex;align-items:center;gap:4px;background:var(--color-background-secondary);border:0.5px solid var(--color-border-tertiary);border-radius:999px;padding:2px 9px 2px 2px;font-size:11px;font-weight:700;color:var(--color-text-primary);text-transform:capitalize;cursor:pointer;transition:background 0.1s}
+.fave-chip:hover{background:var(--color-background-tertiary)}
+.fave-chip img{width:22px;height:22px;object-fit:contain}
+
+/* ── DONE ── */
+#done-faves{display:flex;flex-wrap:wrap;gap:5px;justify-content:center;max-width:440px}
+
+/* ── TOAST ── */
+#toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(60px);background:var(--color-text-primary);color:var(--color-background-primary);font-size:13px;font-weight:600;padding:8px 18px;border-radius:999px;opacity:0;transition:opacity 0.2s,transform 0.2s;pointer-events:none;z-index:999;white-space:nowrap}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+</style>
+
+<div id="app">
+  <div class="app-title">Pokédex Swipe</div>
+  <div class="app-sub">Keep or pass — build your dream collection</div>
+
+  <!-- FILTER SCREEN -->
+  <div id="screen-filter" class="active">
+    <div class="filter-card">
+      <div>
+        <div class="filter-section-label">Generation</div>
+        <div class="gen-grid" id="gen-grid"></div>
+      </div>
+      <div>
+        <div class="filter-section-label">Type</div>
+        <div class="type-grid" id="type-grid"></div>
+      </div>
+      <div>
+        <div class="toggle-row">
+          <span>Skip already-decided Pokémon</span>
+          <label class="toggle-wrap"><input type="checkbox" id="skip-decided" checked><div class="toggle-track"></div></label>
+        </div>
+        <div class="toggle-row" style="margin-top:8px">
+          <span>Only show Legendary &amp; Mythical</span>
+          <label class="toggle-wrap"><input type="checkbox" id="only-special"><div class="toggle-track"></div></label>
+        </div>
+      </div>
+    </div>
+
+    <div id="session-preview">Loading Pokémon list…</div>
+    <button class="start-btn" id="start-btn" disabled>Start Swiping</button>
+
+    <div class="save-bar">
+      <button class="save-btn" onclick="exportSave()">⬇ Export save</button>
+      <label class="save-btn" style="cursor:pointer">⬆ Import save<input type="file" id="import-file" accept=".json" onchange="importSave(event)"></label>
+      <button class="save-btn danger" onclick="clearSave()">✕ Clear all data</button>
+    </div>
+  </div>
+
+  <!-- SWIPE SCREEN -->
+  <div id="screen-swipe">
+    <div id="progress-wrap">
+      <div id="progress-bar-bg"><div id="progress-bar-fill" style="width:0%"></div></div>
+      <div id="progress-labels"><span id="prog-left"></span><span id="prog-right"></span></div>
+    </div>
+    <div id="card-area"><div class="poke-card card-loading" id="main-card">Loading…</div></div>
+    <div id="btn-row">
+      <button class="action-btn btn-pass" id="btn-pass" title="Pass">✗</button>
+      <button class="action-btn btn-keep" id="btn-keep" title="Keep">♥</button>
+      <button class="action-btn" id="btn-filters" title="Filters" style="font-size:18px">⚙</button>
+    </div>
+    <div id="faves-section">
+      <div id="faves-toggle" onclick="toggleFaves()">
+        <div>My Favourites <span id="fave-count" style="font-weight:400;font-size:11px;color:var(--color-text-secondary)">(0)</span></div>
+        <div id="faves-arrow">▼</div>
+      </div>
+      <div id="faves-grid" style="display:none"></div>
+    </div>
+  </div>
+
+  <!-- DONE SCREEN -->
+  <div id="screen-done">
+    <div style="font-size:48px;text-align:center">🎉</div>
+    <div class="app-title" style="font-size:22px">Session complete!</div>
+    <div id="done-msg" style="font-size:13px;color:var(--color-text-secondary);text-align:center"></div>
+    <div id="done-faves"></div>
+    <button class="start-btn" style="margin-top:0.5rem" onclick="goToFilters()">← Back to filters</button>
+  </div>
+</div>
+<div id="toast"></div>
+
+<script>
+const SAVE_KEY = 'pokeswipe_v2';
+const GENERATIONS = [
+  {label:'Gen I',name:'generation-i',range:[1,151]},
+  {label:'Gen II',name:'generation-ii',range:[152,251]},
+  {label:'Gen III',name:'generation-iii',range:[252,386]},
+  {label:'Gen IV',name:'generation-iv',range:[387,493]},
+  {label:'Gen V',name:'generation-v',range:[494,649]},
+  {label:'Gen VI',name:'generation-vi',range:[650,721]},
+  {label:'Gen VII',name:'generation-vii',range:[722,809]},
+  {label:'Gen VIII',name:'generation-viii',range:[810,905]},
+  {label:'Gen IX',name:'generation-ix',range:[906,1025]},
+];
+const TYPES = ['normal','fire','water','electric','grass','ice','fighting','poison','ground','flying','psychic','bug','rock','ghost','dragon','dark','steel','fairy'];
+const TYPE_COLORS = {normal:'#A8A878',fire:'#F08030',water:'#6890F0',electric:'#c8a800',grass:'#5a9e30',ice:'#4ab8b8',fighting:'#C03028',poison:'#A040A0',ground:'#c09838',flying:'#7870d8',psychic:'#F85888',bug:'#88980a',rock:'#887828',ghost:'#705898',dragon:'#7038F8',dark:'#705848',steel:'#8888a8',fairy:'#d060a8'};
+const LEGENDARY_IDS = new Set([144,145,146,150,151,243,244,245,249,250,251,377,378,379,380,381,382,383,384,385,386,480,481,482,483,484,485,486,487,488,489,490,491,492,493,494,638,639,640,641,642,643,644,645,646,647,648,649,716,717,718,719,720,721,772,773,785,786,787,788,789,790,791,792,800,801,802,803,804,805,806,807,808,809,888,889,890,891,892,893,894,895,896,897,898,905,1001,1002,1003,1004,1005,1006,1007,1008,1009,1010,1017,1020,1021,1022,1023,1024,1025]);
+
+let allPokemonList = [];
+let sessionQueue = [];
+let sessionIdx = 0;
+let animating = false;
+let currentData = null;
+let nextData = null;
+let mainCard = null;
+let favesOpen = false;
+
+let saveData = {
+  decided: {},
+  favorites: []
+};
+
+let selectedGens = new Set(GENERATIONS.map(g=>g.name));
+let selectedTypes = new Set();
+let skipDecided = true;
+let onlySpecial = false;
+
+function loadSave() {
+  try {
+    const raw = localStorage.getItem(SAVE_KEY);
+    if (raw) { const d = JSON.parse(raw); if(d.decided) saveData = d; }
+  } catch(e){}
+}
+function writeSave() {
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify(saveData)); } catch(e){}
+}
+function exportSave() {
+  const blob = new Blob([JSON.stringify(saveData,null,2)],{type:'application/json'});
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+  a.download = 'pokeswipe_save.json'; a.click(); URL.revokeObjectURL(a.href);
+  showToast('Save exported!');
+}
+function importSave(e) {
+  const file = e.target.files[0]; if(!file) return;
+  const r = new FileReader();
+  r.onload = ev => {
+    try {
+      const d = JSON.parse(ev.target.result);
+      if (d.decided) { saveData = d; writeSave(); updateSessionPreview(); showToast('Save imported! ' + Object.keys(d.decided).length + ' decisions loaded.'); }
+      else showToast('Invalid save file.');
+    } catch { showToast('Could not read file.'); }
+  };
+  r.readAsText(file);
+  e.target.value = '';
+}
+function clearSave() {
+  if (!confirm('Clear all saved decisions and favourites?')) return;
+  saveData = { decided:{}, favorites:[] };
+  writeSave(); updateSessionPreview(); showToast('All data cleared.');
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2400);
+}
+
+async function fetchAllPokemon() {
+  const r = await fetch('https://pokeapi.co/api/v2/pokemon?limit=1025');
+  const d = await r.json();
+  allPokemonList = d.results.map((p,i) => ({id:i+1, name:p.name, url:p.url}));
+  buildGenGrid(); buildTypeGrid(); updateSessionPreview();
+  document.getElementById('start-btn').disabled = false;
+}
+
+function buildGenGrid() {
+  const grid = document.getElementById('gen-grid');
+  grid.innerHTML = '<div class="filter-pill all-pill active" id="gen-all" onclick="toggleGenAll()">All Generations</div>';
+  GENERATIONS.forEach(g => {
+    const el = document.createElement('div');
+    el.className = 'filter-pill active'; el.textContent = g.label;
+    el.style.color = '#888'; el.dataset.gen = g.name;
+    el.onclick = () => toggleGen(g.name, el);
+    grid.appendChild(el);
+  });
+}
+
+function buildTypeGrid() {
+  const grid = document.getElementById('type-grid');
+  grid.innerHTML = '<div class="filter-pill all-pill" id="type-all" onclick="toggleTypeAll()" style="color:var(--color-text-secondary)">All Types</div>';
+  TYPES.forEach(t => {
+    const el = document.createElement('div');
+    el.className = 'filter-pill'; el.textContent = t; el.dataset.type = t;
+    el.style.color = TYPE_COLORS[t];
+    el.onclick = () => toggleType(t, el);
+    grid.appendChild(el);
+  });
+}
+
+function toggleGen(name, el) {
+  if (selectedGens.has(name)) { selectedGens.delete(name); el.classList.remove('active'); }
+  else { selectedGens.add(name); el.classList.add('active'); }
+  document.getElementById('gen-all').classList.toggle('active', selectedGens.size === GENERATIONS.length);
+  updateSessionPreview();
+}
+function toggleGenAll() {
+  const allActive = selectedGens.size === GENERATIONS.length;
+  if (allActive) { selectedGens.clear(); document.querySelectorAll('[data-gen]').forEach(el=>el.classList.remove('active')); }
+  else { GENERATIONS.forEach(g=>selectedGens.add(g.name)); document.querySelectorAll('[data-gen]').forEach(el=>el.classList.add('active')); }
+  document.getElementById('gen-all').classList.toggle('active', !allActive);
+  updateSessionPreview();
+}
+function toggleType(name, el) {
+  if (selectedTypes.has(name)) { selectedTypes.delete(name); el.classList.remove('active'); }
+  else { selectedTypes.add(name); el.classList.add('active'); }
+  document.getElementById('type-all').classList.toggle('active', selectedTypes.size > 0);
+  updateSessionPreview();
+}
+function toggleTypeAll() {
+  selectedTypes.clear();
+  document.querySelectorAll('[data-type]').forEach(el=>el.classList.remove('active'));
+  document.getElementById('type-all').classList.remove('active');
+  updateSessionPreview();
+}
+
+document.getElementById('skip-decided').onchange = e => { skipDecided = e.target.checked; updateSessionPreview(); };
+document.getElementById('only-special').onchange = e => { onlySpecial = e.target.checked; updateSessionPreview(); };
+
+let typeCache = {};
+async function getTypesForId(id) {
+  if (typeCache[id]) return typeCache[id];
+  return null;
+}
+
+function getQueueFromFilters() {
+  let list = allPokemonList.filter(p => {
+    const gen = GENERATIONS.find(g => p.id >= g.range[0] && p.id <= g.range[1]);
+    if (!gen || !selectedGens.has(gen.name)) return false;
+    if (onlySpecial && !LEGENDARY_IDS.has(p.id)) return false;
+    if (skipDecided && saveData.decided[p.id] !== undefined) return false;
+    return true;
+  });
+  return list;
+}
+
+function updateSessionPreview() {
+  const q = getQueueFromFilters();
+  const decided = Object.keys(saveData.decided).length;
+  document.getElementById('session-preview').textContent =
+    `${q.length} Pokémon in this session · ${decided} already decided`;
+  document.getElementById('start-btn').disabled = q.length === 0;
+  document.getElementById('start-btn').textContent = q.length > 0 ? `Start Swiping (${q.length})` : 'No Pokémon match filters';
+}
+
+function showScreen(id) {
+  ['filter','swipe','done'].forEach(s => {
+    document.getElementById('screen-'+s).classList.remove('active');
+  });
+  document.getElementById('screen-'+id).classList.add('active');
+}
+
+document.getElementById('start-btn').onclick = () => {
+  sessionQueue = getQueueFromFilters();
+  if (!sessionQueue.length) return;
+  sessionIdx = 0;
+  renderFavorites();
+  showScreen('swipe');
+  loadCard(sessionIdx);
+};
+
+document.getElementById('btn-filters').onclick = () => {
+  updateSessionPreview(); showScreen('filter');
+};
+
+async function fetchPokemon(id) {
+  const r = await fetch(`https://pokeapi.co/api/v2/pokemon/${id}`);
+  const d = await r.json();
+  typeCache[id] = d.types.map(t=>t.type.name);
+  return d;
+}
+
+function buildCard(data) {
+  const card = document.createElement('div');
+  card.className = 'poke-card';
+  const types = data.types.map(t=>t.type.name);
+  const mc = TYPE_COLORS[types[0]] || '#888';
+
+  const bg = document.createElement('div'); bg.className='type-bg'; bg.style.background=mc; card.appendChild(bg);
+
+  const hk = document.createElement('div'); hk.className='swipe-hint hint-keep'; hk.textContent='KEEP'; card.appendChild(hk);
+  const hp = document.createElement('div'); hp.className='swipe-hint hint-pass'; hp.textContent='PASS'; card.appendChild(hp);
+
+  const inner = document.createElement('div'); inner.className='card-inner';
+
+  const num = document.createElement('div'); num.className='poke-number';
+  num.textContent = `#${String(data.id).padStart(4,'0')}`; inner.appendChild(num);
+
+  const img = document.createElement('img'); img.className='poke-img';
+  img.src = data.sprites.other?.['official-artwork']?.front_default || data.sprites.front_default;
+  img.alt = data.name; inner.appendChild(img);
+
+  const name = document.createElement('div'); name.className='poke-name';
+  name.textContent = data.name.replace(/-/g,' '); inner.appendChild(name);
+
+  const typesEl = document.createElement('div'); typesEl.className='poke-types';
+  types.forEach(t => {
+    const b = document.createElement('span'); b.className='type-badge';
+    b.textContent=t; b.style.background=TYPE_COLORS[t]+'22'; b.style.color=TYPE_COLORS[t];
+    typesEl.appendChild(b);
+  }); inner.appendChild(typesEl);
+
+  const stats = {}; data.stats.forEach(s=>stats[s.stat.name]=s.base_stat);
+  const sg = document.createElement('div'); sg.className='poke-stats';
+  [['HP','hp'],['ATK','attack'],['DEF','defense'],['SP.A','special-attack'],['SP.D','special-defense'],['SPD','speed']].forEach(([l,k])=>{
+    const b=document.createElement('div'); b.className='stat-box';
+    b.innerHTML=`<div class="stat-lbl">${l}</div><div class="stat-val">${stats[k]??'?'}</div>`;
+    sg.appendChild(b);
+  }); inner.appendChild(sg);
+
+  card.appendChild(inner);
+  card._hintKeep=hk; card._hintPass=hp; card._data=data;
+  return card;
+}
+
+async function loadCard(idx) {
+  if (idx >= sessionQueue.length) { showDone(); return; }
+  const poke = sessionQueue[idx];
+  const data = (nextData && nextData.id === poke.id) ? nextData : await fetchPokemon(poke.id);
+  nextData = null;
+  currentData = data;
+
+  if (mainCard) mainCard.remove();
+  mainCard = buildCard(data);
+  document.getElementById('card-area').appendChild(mainCard);
+  attachDrag(mainCard);
+  updateProgress(idx);
+
+  if (idx+1 < sessionQueue.length) {
+    fetchPokemon(sessionQueue[idx+1].id).then(d=>nextData=d).catch(()=>{});
+  }
+}
+
+function updateProgress(idx) {
+  const total = sessionQueue.length;
+  const pct = Math.round((idx/total)*100);
+  document.getElementById('progress-bar-fill').style.width = pct+'%';
+  document.getElementById('prog-left').textContent = `${idx+1} / ${total}`;
+  const kept = saveData.favorites.length;
+  document.getElementById('prog-right').textContent = `♥ ${kept}`;
+}
+
+function decide(keep) {
+  if (animating || !mainCard) return;
+  animating = true;
+  saveData.decided[currentData.id] = keep ? 1 : 0;
+  if (keep) {
+    if (!saveData.favorites.find(f=>f.id===currentData.id)) {
+      saveData.favorites.push({id:currentData.id, name:currentData.name, sprite:currentData.sprites.front_default});
+    }
+  }
+  writeSave();
+  renderFavorites();
+  mainCard.classList.add(keep ? 'anim-keep' : 'anim-pass');
+  const next = sessionIdx + 1; sessionIdx = next;
+  setTimeout(() => { animating=false; loadCard(next); }, 300);
+}
+
+document.getElementById('btn-keep').onclick = () => decide(true);
+document.getElementById('btn-pass').onclick = () => decide(false);
+
+function attachDrag(card) {
+  let dragging=false, sx=0, sy=0;
+  const mv = (cx,cy) => {
+    if (!dragging) return;
+    const dx=cx-sx, dy=cy-sy, rot=dx*0.06;
+    card.style.transform=`translate(${dx}px,${dy*0.25}px) rotate(${rot}deg)`;
+    const r=Math.min(Math.abs(dx)/80,1);
+    card._hintKeep.style.opacity = dx>20 ? r : 0;
+    card._hintPass.style.opacity = dx<-20 ? r : 0;
+  };
+  const end = cx => {
+    if (!dragging) return; dragging=false;
+    card._hintKeep.style.opacity=0; card._hintPass.style.opacity=0;
+    const dx=cx-sx;
+    if (dx>80) decide(true);
+    else if (dx<-80) decide(false);
+    else { card.style.transition='transform 0.28s'; card.style.transform=''; setTimeout(()=>{if(card)card.style.transition='';},300); }
+  };
+  card.addEventListener('mousedown',e=>{if(animating)return;dragging=true;sx=e.clientX;sy=e.clientY;card.style.transition='';e.preventDefault();});
+  window.addEventListener('mousemove',e=>mv(e.clientX,e.clientY));
+  window.addEventListener('mouseup',e=>end(e.clientX));
+  card.addEventListener('touchstart',e=>{if(animating)return;dragging=true;sx=e.touches[0].clientX;sy=e.touches[0].clientY;card.style.transition='';},{passive:true});
+  card.addEventListener('touchmove',e=>{mv(e.touches[0].clientX,e.touches[0].clientY);e.preventDefault();},{passive:false});
+  card.addEventListener('touchend',e=>end(e.changedTouches[0].clientX));
+}
+
+function renderFavorites() {
+  const count = saveData.favorites.length;
+  document.getElementById('fave-count').textContent = `(${count})`;
+  document.getElementById('prog-right').textContent = `♥ ${count}`;
+  if (!favesOpen) return;
+  const grid = document.getElementById('faves-grid');
+  grid.innerHTML = '';
+  if (!count) { grid.innerHTML='<div style="font-size:12px;color:var(--color-text-secondary);padding:2px">No favourites yet!</div>'; return; }
+  saveData.favorites.forEach(p => {
+    const chip = document.createElement('div'); chip.className='fave-chip';
+    const img = document.createElement('img'); img.src=p.sprite; img.alt=p.name;
+    chip.appendChild(img); chip.appendChild(document.createTextNode(p.name.replace(/-/g,' ')));
+    chip.title='Click to remove'; chip.onclick = () => {
+      saveData.favorites = saveData.favorites.filter(f=>f.id!==p.id);
+      saveData.decided[p.id] = 0; writeSave(); renderFavorites();
+    };
+    grid.appendChild(chip);
+  });
+}
+
+function toggleFaves() {
+  favesOpen = !favesOpen;
+  document.getElementById('faves-arrow').textContent = favesOpen ? '▲' : '▼';
+  document.getElementById('faves-grid').style.display = favesOpen ? 'flex' : 'none';
+  if (favesOpen) renderFavorites();
+}
+
+function showDone() {
+  const total = sessionQueue.length;
+  const kept = saveData.favorites.length;
+  document.getElementById('done-msg').textContent = `You kept ${kept} Pokémon across all your sessions! Session had ${total} Pokémon.`;
+  const grid = document.getElementById('done-faves'); grid.innerHTML='';
+  saveData.favorites.forEach(p => {
+    const chip = document.createElement('div'); chip.className='fave-chip';
+    const img = document.createElement('img'); img.src=p.sprite; img.alt=p.name;
+    chip.appendChild(img); chip.appendChild(document.createTextNode(p.name.replace(/-/g,' ')));
+    grid.appendChild(chip);
+  });
+  showScreen('done');
+}
+
+function goToFilters() { updateSessionPreview(); showScreen('filter'); }
+
+loadSave();
+fetchAllPokemon();
+renderFavorites();
+</script>

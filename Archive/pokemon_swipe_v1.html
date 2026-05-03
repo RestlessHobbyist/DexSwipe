@@ -1,0 +1,609 @@
+
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@400;600;700&display=swap');
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  #app {
+    font-family: 'Nunito', sans-serif;
+    min-height: 600px;
+    padding: 1rem;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1rem;
+  }
+
+  #header {
+    text-align: center;
+  }
+  #header h1 {
+    font-family: 'Fredoka One', cursive;
+    font-size: 28px;
+    font-weight: 400;
+    color: var(--color-text-primary);
+    letter-spacing: 0.5px;
+  }
+  #header p {
+    font-size: 13px;
+    color: var(--color-text-secondary);
+    margin-top: 2px;
+  }
+
+  #progress-bar-wrap {
+    width: 100%;
+    max-width: 400px;
+    background: var(--color-background-secondary);
+    border-radius: 999px;
+    height: 6px;
+    overflow: hidden;
+  }
+  #progress-bar {
+    height: 100%;
+    background: #E3350D;
+    border-radius: 999px;
+    transition: width 0.3s ease;
+  }
+  #progress-label {
+    font-size: 12px;
+    color: var(--color-text-secondary);
+    text-align: center;
+    margin-top: 4px;
+  }
+
+  #card-area {
+    position: relative;
+    width: 300px;
+    height: 380px;
+    perspective: 1000px;
+  }
+
+  .poke-card {
+    position: absolute;
+    inset: 0;
+    border-radius: 20px;
+    border: 1.5px solid var(--color-border-secondary);
+    background: var(--color-background-primary);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    padding: 1.5rem 1.25rem 1rem;
+    cursor: grab;
+    user-select: none;
+    touch-action: none;
+    transition: box-shadow 0.15s;
+    will-change: transform;
+    overflow: hidden;
+  }
+
+  .poke-card:active { cursor: grabbing; }
+
+  .type-bg {
+    position: absolute;
+    inset: 0;
+    opacity: 0.08;
+    border-radius: 20px;
+    z-index: 0;
+  }
+
+  .card-content {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 100%;
+    height: 100%;
+  }
+
+  .poke-number {
+    font-size: 12px;
+    color: var(--color-text-secondary);
+    font-weight: 600;
+    align-self: flex-start;
+    letter-spacing: 0.5px;
+  }
+
+  .poke-img-wrap {
+    width: 160px;
+    height: 160px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0.25rem 0;
+  }
+
+  .poke-img-wrap img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    image-rendering: pixelated;
+  }
+
+  .poke-name {
+    font-family: 'Fredoka One', cursive;
+    font-size: 26px;
+    font-weight: 400;
+    color: var(--color-text-primary);
+    text-transform: capitalize;
+    margin-bottom: 6px;
+  }
+
+  .poke-types {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 10px;
+  }
+
+  .type-badge {
+    font-size: 11px;
+    font-weight: 700;
+    padding: 3px 10px;
+    border-radius: 999px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+
+  .poke-stats {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 6px;
+    width: 100%;
+    margin-top: auto;
+  }
+
+  .stat-box {
+    background: var(--color-background-secondary);
+    border-radius: 8px;
+    padding: 5px 4px;
+    text-align: center;
+  }
+  .stat-label { font-size: 10px; color: var(--color-text-secondary); font-weight: 600; }
+  .stat-val { font-size: 14px; font-weight: 700; color: var(--color-text-primary); }
+
+  .swipe-hint {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    font-family: 'Fredoka One', cursive;
+    font-size: 36px;
+    font-weight: 400;
+    padding: 6px 14px;
+    border-radius: 10px;
+    border: 4px solid;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.1s;
+    z-index: 10;
+  }
+  .hint-keep { left: 16px; color: #3DAA3D; border-color: #3DAA3D; transform: rotate(-15deg) translateY(-50%); }
+  .hint-pass { right: 16px; color: #E3350D; border-color: #E3350D; transform: rotate(15deg) translateY(-50%); }
+
+  #btn-row {
+    display: flex;
+    gap: 24px;
+    align-items: center;
+  }
+
+  .action-btn {
+    width: 62px;
+    height: 62px;
+    border-radius: 50%;
+    border: 2px solid var(--color-border-secondary);
+    background: var(--color-background-primary);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    font-size: 26px;
+    transition: transform 0.12s, border-color 0.12s;
+  }
+  .action-btn:hover { transform: scale(1.12); }
+  .btn-pass { border-color: #E3350D40; }
+  .btn-keep { border-color: #3DAA3D40; }
+  .btn-pass:hover { border-color: #E3350D; background: #fff0ee; }
+  .btn-keep:hover { border-color: #3DAA3D; background: #f0fff0; }
+
+  #faves-section {
+    width: 100%;
+    max-width: 460px;
+  }
+  #faves-toggle {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    cursor: pointer;
+    padding: 8px 12px;
+    border-radius: 10px;
+    background: var(--color-background-secondary);
+    border: 0.5px solid var(--color-border-tertiary);
+    font-weight: 700;
+    font-size: 14px;
+    color: var(--color-text-primary);
+    user-select: none;
+  }
+  #faves-toggle span { color: var(--color-text-secondary); font-size: 12px; font-weight: 400; }
+  #faves-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 10px 2px 2px;
+  }
+  .fave-chip {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    background: var(--color-background-secondary);
+    border: 0.5px solid var(--color-border-tertiary);
+    border-radius: 999px;
+    padding: 3px 10px 3px 3px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--color-text-primary);
+    text-transform: capitalize;
+    cursor: pointer;
+    transition: background 0.12s;
+  }
+  .fave-chip:hover { background: var(--color-background-tertiary); }
+  .fave-chip img { width: 24px; height: 24px; object-fit: contain; }
+
+  #done-screen {
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    gap: 1rem;
+    text-align: center;
+    padding: 2rem 1rem;
+  }
+  #done-screen h2 {
+    font-family: 'Fredoka One', cursive;
+    font-size: 28px;
+    font-weight: 400;
+    color: var(--color-text-primary);
+  }
+  #done-screen p { font-size: 14px; color: var(--color-text-secondary); }
+  #restart-btn {
+    font-family: 'Nunito', sans-serif;
+    font-size: 14px;
+    font-weight: 700;
+    padding: 10px 24px;
+    border-radius: 999px;
+    border: 2px solid #E3350D;
+    background: #E3350D;
+    color: white;
+    cursor: pointer;
+    margin-top: 0.5rem;
+  }
+  #restart-btn:hover { background: #c42d0b; }
+
+  .card-anim-keep {
+    animation: flyKeep 0.35s ease forwards;
+  }
+  .card-anim-pass {
+    animation: flyPass 0.35s ease forwards;
+  }
+  @keyframes flyKeep {
+    to { transform: translateX(110%) rotate(20deg); opacity: 0; }
+  }
+  @keyframes flyPass {
+    to { transform: translateX(-110%) rotate(-20deg); opacity: 0; }
+  }
+
+  .loading-card {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
+    color: var(--color-text-secondary);
+    border: 1.5px dashed var(--color-border-tertiary);
+  }
+
+  #faves-hidden { display: none; }
+</style>
+
+<div id="app">
+  <div id="header">
+    <h1>Pokédex Swipe</h1>
+    <p>Keep or pass — build your dream team</p>
+  </div>
+
+  <div id="progress-bar-wrap">
+    <div id="progress-bar" style="width:0%"></div>
+  </div>
+  <div id="progress-label">#1 of 1025</div>
+
+  <div id="card-area">
+    <div class="poke-card loading-card" id="main-card">Loading...</div>
+  </div>
+
+  <div id="btn-row">
+    <button class="action-btn btn-pass" id="btn-pass" title="Pass">✗</button>
+    <button class="action-btn btn-keep" id="btn-keep" title="Keep">♥</button>
+  </div>
+
+  <div id="faves-section">
+    <div id="faves-toggle" onclick="toggleFaves()">
+      <div>My Favourites <span id="fave-count-label">(0)</span></div>
+      <div id="faves-arrow">▼</div>
+    </div>
+    <div id="faves-grid" id="faves-hidden"></div>
+  </div>
+
+  <div id="done-screen">
+    <div style="font-size:48px">🎉</div>
+    <h2>You've seen them all!</h2>
+    <p id="done-msg"></p>
+    <button id="restart-btn" onclick="restart()">Start Over</button>
+    <div id="final-faves" style="margin-top:1rem;display:flex;flex-wrap:wrap;gap:6px;justify-content:center;max-width:440px;"></div>
+  </div>
+</div>
+
+<script>
+const TOTAL = 1025;
+const TYPE_COLORS = {
+  normal:'#A8A878',fire:'#F08030',water:'#6890F0',electric:'#F8D030',grass:'#78C850',
+  ice:'#98D8D8',fighting:'#C03028',poison:'#A040A0',ground:'#E0C068',flying:'#A890F0',
+  psychic:'#F85888',bug:'#A8B820',rock:'#B8A038',ghost:'#705898',dragon:'#7038F8',
+  dark:'#705848',steel:'#B8B8D0',fairy:'#EE99AC'
+};
+
+let current = 1;
+let favorites = [];
+let favesOpen = false;
+let dragging = false;
+let startX = 0, startY = 0, cardX = 0;
+let currentData = null;
+let nextData = null;
+let animating = false;
+
+const cardArea = document.getElementById('card-area');
+const progressBar = document.getElementById('progress-bar');
+const progressLabel = document.getElementById('progress-label');
+const btnPass = document.getElementById('btn-pass');
+const btnKeep = document.getElementById('btn-keep');
+const appEl = document.getElementById('app');
+const doneScreen = document.getElementById('done-screen');
+const favesGrid = document.getElementById('faves-grid');
+const faveCountLabel = document.getElementById('fave-count-label');
+
+async function fetchPokemon(id) {
+  const r = await fetch(`https://pokeapi.co/api/v2/pokemon/${id}`);
+  return r.json();
+}
+
+function typeColor(t) { return TYPE_COLORS[t] || '#888'; }
+
+function buildCard(data) {
+  const card = document.createElement('div');
+  card.className = 'poke-card';
+
+  const types = data.types.map(t => t.type.name);
+  const mainColor = typeColor(types[0]);
+
+  const bg = document.createElement('div');
+  bg.className = 'type-bg';
+  bg.style.background = mainColor;
+  card.appendChild(bg);
+
+  const stats = {};
+  data.stats.forEach(s => { stats[s.stat.name] = s.base_stat; });
+
+  const hintKeep = document.createElement('div');
+  hintKeep.className = 'swipe-hint hint-keep';
+  hintKeep.textContent = 'KEEP';
+  const hintPass = document.createElement('div');
+  hintPass.className = 'swipe-hint hint-pass';
+  hintPass.textContent = 'PASS';
+  card.appendChild(hintKeep);
+  card.appendChild(hintPass);
+
+  const content = document.createElement('div');
+  content.className = 'card-content';
+
+  const numEl = document.createElement('div');
+  numEl.className = 'poke-number';
+  numEl.textContent = `#${String(data.id).padStart(4,'0')}`;
+
+  const imgWrap = document.createElement('div');
+  imgWrap.className = 'poke-img-wrap';
+  const img = document.createElement('img');
+  img.src = data.sprites.other['official-artwork']?.front_default || data.sprites.front_default;
+  img.alt = data.name;
+  imgWrap.appendChild(img);
+
+  const nameEl = document.createElement('div');
+  nameEl.className = 'poke-name';
+  nameEl.textContent = data.name.replace(/-/g,' ');
+
+  const typesEl = document.createElement('div');
+  typesEl.className = 'poke-types';
+  types.forEach(t => {
+    const badge = document.createElement('span');
+    badge.className = 'type-badge';
+    badge.textContent = t;
+    badge.style.background = typeColor(t) + '22';
+    badge.style.color = typeColor(t);
+    typesEl.appendChild(badge);
+  });
+
+  const statsEl = document.createElement('div');
+  statsEl.className = 'poke-stats';
+  [['HP', 'hp'], ['ATK', 'attack'], ['DEF', 'defense'], ['SP.A', 'special-attack'], ['SP.D', 'special-defense'], ['SPD', 'speed']].forEach(([label, key]) => {
+    const box = document.createElement('div');
+    box.className = 'stat-box';
+    box.innerHTML = `<div class="stat-label">${label}</div><div class="stat-val">${stats[key] ?? '?'}</div>`;
+    statsEl.appendChild(box);
+  });
+
+  content.appendChild(numEl);
+  content.appendChild(imgWrap);
+  content.appendChild(nameEl);
+  content.appendChild(typesEl);
+  content.appendChild(statsEl);
+  card.appendChild(content);
+
+  card._hintKeep = hintKeep;
+  card._hintPass = hintPass;
+  card._data = data;
+
+  return card;
+}
+
+let mainCard = null;
+
+async function loadCard(id) {
+  if (id > TOTAL) { showDone(); return; }
+  const data = nextData && nextData.id === id ? nextData : await fetchPokemon(id);
+  nextData = null;
+  currentData = data;
+
+  if (mainCard) mainCard.remove();
+  mainCard = buildCard(data);
+  cardArea.appendChild(mainCard);
+  attachDrag(mainCard);
+
+  updateProgress(id);
+
+  if (id < TOTAL) {
+    fetchPokemon(id + 1).then(d => nextData = d).catch(() => {});
+  }
+}
+
+function updateProgress(id) {
+  const pct = Math.round(((id - 1) / TOTAL) * 100);
+  progressBar.style.width = pct + '%';
+  progressLabel.textContent = `#${id} of ${TOTAL}`;
+}
+
+function decide(keep) {
+  if (animating || !mainCard) return;
+  animating = true;
+  if (keep) {
+    favorites.push(currentData);
+    mainCard.classList.add('card-anim-keep');
+  } else {
+    mainCard.classList.add('card-anim-pass');
+  }
+  updateFavesUI();
+  const next = current + 1;
+  current = next;
+  setTimeout(() => {
+    animating = false;
+    loadCard(next);
+  }, 320);
+}
+
+btnKeep.onclick = () => decide(true);
+btnPass.onclick = () => decide(false);
+
+function attachDrag(card) {
+  let isDragging = false, sx = 0, sy = 0;
+
+  function onMove(cx, cy) {
+    if (!isDragging) return;
+    const dx = cx - sx;
+    const dy = cy - sy;
+    const rot = dx * 0.06;
+    card.style.transform = `translate(${dx}px, ${dy * 0.3}px) rotate(${rot}deg)`;
+    const ratio = Math.min(Math.abs(dx) / 80, 1);
+    if (dx > 20) {
+      card._hintKeep.style.opacity = ratio;
+      card._hintPass.style.opacity = 0;
+    } else if (dx < -20) {
+      card._hintPass.style.opacity = ratio;
+      card._hintKeep.style.opacity = 0;
+    } else {
+      card._hintKeep.style.opacity = 0;
+      card._hintPass.style.opacity = 0;
+    }
+  }
+
+  function onEnd(cx) {
+    if (!isDragging) return;
+    isDragging = false;
+    const dx = cx - sx;
+    card._hintKeep.style.opacity = 0;
+    card._hintPass.style.opacity = 0;
+    if (dx > 80) { decide(true); }
+    else if (dx < -80) { decide(false); }
+    else { card.style.transform = ''; card.style.transition = 'transform 0.3s'; setTimeout(() => { if(card) card.style.transition = ''; }, 300); }
+  }
+
+  card.addEventListener('mousedown', e => { if (animating) return; isDragging = true; sx = e.clientX; sy = e.clientY; card.style.transition = ''; e.preventDefault(); });
+  window.addEventListener('mousemove', e => onMove(e.clientX, e.clientY));
+  window.addEventListener('mouseup', e => onEnd(e.clientX));
+
+  card.addEventListener('touchstart', e => { if (animating) return; isDragging = true; sx = e.touches[0].clientX; sy = e.touches[0].clientY; card.style.transition = ''; }, { passive: true });
+  card.addEventListener('touchmove', e => { onMove(e.touches[0].clientX, e.touches[0].clientY); e.preventDefault(); }, { passive: false });
+  card.addEventListener('touchend', e => onEnd(e.changedTouches[0].clientX));
+}
+
+function updateFavesUI() {
+  faveCountLabel.textContent = `(${favorites.length})`;
+  if (!favesOpen) return;
+  renderFaves();
+}
+
+function renderFaves() {
+  favesGrid.innerHTML = '';
+  if (favorites.length === 0) {
+    favesGrid.innerHTML = '<div style="font-size:13px;color:var(--color-text-secondary);padding:4px 2px">No favourites yet!</div>';
+    return;
+  }
+  favorites.forEach(p => {
+    const chip = document.createElement('div');
+    chip.className = 'fave-chip';
+    const img = document.createElement('img');
+    img.src = p.sprites.front_default;
+    img.alt = p.name;
+    chip.appendChild(img);
+    chip.appendChild(document.createTextNode(p.name.replace(/-/g,' ')));
+    chip.title = `Remove ${p.name}`;
+    chip.onclick = () => { favorites = favorites.filter(f => f.id !== p.id); updateFavesUI(); };
+    favesGrid.appendChild(chip);
+  });
+}
+
+function toggleFaves() {
+  favesOpen = !favesOpen;
+  document.getElementById('faves-arrow').textContent = favesOpen ? '▲' : '▼';
+  if (favesOpen) renderFaves();
+  else favesGrid.innerHTML = '';
+}
+
+function showDone() {
+  appEl.style.display = 'none';
+  doneScreen.style.display = 'flex';
+  document.getElementById('done-msg').textContent = `You kept ${favorites.length} out of ${TOTAL} Pokémon!`;
+  const grid = document.getElementById('final-faves');
+  grid.innerHTML = '';
+  favorites.forEach(p => {
+    const chip = document.createElement('div');
+    chip.className = 'fave-chip';
+    const img = document.createElement('img');
+    img.src = p.sprites.front_default;
+    img.alt = p.name;
+    chip.appendChild(img);
+    chip.appendChild(document.createTextNode(p.name.replace(/-/g,' ')));
+    grid.appendChild(chip);
+  });
+}
+
+function restart() {
+  current = 1;
+  favorites = [];
+  currentData = null;
+  nextData = null;
+  animating = false;
+  faveCountLabel.textContent = '(0)';
+  favesGrid.innerHTML = '';
+  favesOpen = false;
+  document.getElementById('faves-arrow').textContent = '▼';
+  doneScreen.style.display = 'none';
+  appEl.style.display = 'flex';
+  loadCard(1);
+}
+
+loadCard(1);
+</script>
