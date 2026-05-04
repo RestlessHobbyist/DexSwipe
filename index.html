@@ -127,20 +127,27 @@ html,body{height:100%;background:#111;font-family:'Nunito',sans-serif;overflow:h
 #btn-undo:disabled{opacity:.25;cursor:not-allowed;transform:none}
 #btn-undo .undo-label{position:absolute;bottom:-16px;left:50%;transform:translateX(-50%);font-size:9px;font-weight:700;color:#555;white-space:nowrap;letter-spacing:.3px}
 
-/* ═══ LAYOUT: filter + dex side-by-side ═══ */
-/* The outer #main stays centred; this row expands rightward when the dex opens */
-#filter-dex-row{
+/* ═══ LAYOUT: all screens + dex side-by-side ═══ */
+/* Centred wrapper — max-width keeps it at 460px until the dex opens, then it grows */
+#content-dex-row{
   position:relative;
   display:flex;align-items:flex-start;
-  width:100%;max-width:460px;
-  overflow:visible; /* lets the dex panel protrude without clipping */
+  max-width:460px;          /* centred by #main's align-items:center */
+  width:100%;
+  overflow:visible;
+  transition:max-width .35s cubic-bezier(.4,0,.2,1);
 }
-/* When dex is open, push filter content left by shrinking its max-width */
-#filter-dex-row #screen-filter{
-  max-width:none;flex:0 0 460px;
+#content-dex-row.dex-open{max-width:760px} /* 460 + 300 sidebar */
+
+/* The screens column — fills the row left side, shrinks slightly when dex opens */
+#screens-col{
+  flex:0 0 460px;
+  min-width:0;
+  position:relative;        /* tab is positioned relative to this */
+  display:flex;flex-direction:column;align-items:center;gap:0.75rem;
   transition:flex-basis .35s cubic-bezier(.4,0,.2,1);
 }
-#filter-dex-row.dex-open #screen-filter{flex-basis:440px}
+#content-dex-row.dex-open #screens-col{flex-basis:440px}
 
 /* ═══ POKÉDEX SIDEBAR ═══ */
 /* Lives in the same flex row as the filter — width animates 0 → 300px */
@@ -234,7 +241,7 @@ html,body{height:100%;background:#111;font-family:'Nunito',sans-serif;overflow:h
 .coverage-bar-fill{height:100%;border-radius:999px;transition:width .4s cubic-bezier(.4,0,.2,1)}
 .coverage-count{font-size:9px;font-weight:800;width:14px;flex-shrink:0;color:rgba(255,255,255,.5);text-align:left}
 
-/* Sidebar tab — anchored to right edge of the filter card */
+/* Sidebar tab — anchored to the right edge of #screens-col */
 #dex-tab{
   position:absolute;
   right:-22px; top:50%; transform:translateY(-50%);
@@ -323,9 +330,9 @@ html,body{height:100%;background:#111;font-family:'Nunito',sans-serif;overflow:h
   /* Screens full width */
   #screen-filter,#screen-swipe,#screen-done{max-width:none}
 
-  /* Filter-dex row: on mobile the dex is a sheet, so just stack normally */
-  #filter-dex-row{max-width:none;display:block}
-  #filter-dex-row #screen-filter{flex:none;max-width:none}
+  /* Content row: on mobile the dex is a sheet, so collapse the row */
+  #content-dex-row{max-width:none;display:block}
+  #screens-col{flex:none;max-width:none;width:100%}
 
   /* Hide the desktop side-tab on mobile — replaced by top-bar btn */
   #dex-tab{display:none}
@@ -405,67 +412,97 @@ html,body{height:100%;background:#111;font-family:'Nunito',sans-serif;overflow:h
     </button>
   </div>
 
-  <!-- FILTER + DEX ROW -->
-  <div id="filter-dex-row">
+  <!-- CONTENT + DEX ROW: persists across all screens -->
+  <div id="content-dex-row">
 
-    <!-- DEX PULL TAB — protrudes from right edge of filter area -->
-    <div id="dex-tab" onclick="toggleDex()">
-      <span id="dex-tab-arrow">▶</span>
-      <span id="dex-tab-badge">0</span>
-    </div>
+    <!-- SCREENS COLUMN -->
+    <div id="screens-col">
 
-  <!-- FILTER SCREEN -->
-  <div id="screen-filter" class="active">
-    <div class="app-sub">Keep or pass — build your dream collection</div>
-    <div class="filter-card">
-      <div>
-        <div class="filter-section-label">Generation</div>
-        <div class="gen-grid" id="gen-grid"></div>
+      <!-- DEX PULL TAB — protrudes from right edge of screens column -->
+      <div id="dex-tab" onclick="toggleDex()">
+        <span id="dex-tab-arrow">▶</span>
+        <span id="dex-tab-badge">0</span>
       </div>
-      <div>
-        <div class="filter-section-label">Type</div>
-        <div class="type-grid" id="type-grid"></div>
-      </div>
-      <div style="display:flex;flex-direction:column;gap:10px">
-        <div class="filter-section-label" style="margin-bottom:0">Options</div>
-        <div class="toggle-row">
-          <span>Skip already-decided Pokémon</span>
-          <label class="toggle-wrap"><input type="checkbox" id="skip-decided" checked><div class="toggle-track"></div></label>
-        </div>
-        <div style="display:flex;flex-direction:column;gap:5px">
-          <div style="font-size:13px;font-weight:700;color:#ccc">Legendary &amp; Mythical</div>
-          <div class="select-wrap">
-            <select id="legendary-select">
-              <option value="include">Include Legendary &amp; Mythical</option>
-              <option value="omit">Omit Legendary &amp; Mythical</option>
-              <option value="only">Only show Legendary &amp; Mythical</option>
-            </select>
+
+      <!-- FILTER SCREEN -->
+      <div id="screen-filter" class="active">
+        <div class="app-sub">Keep or pass — build your dream collection</div>
+        <div class="filter-card">
+          <div>
+            <div class="filter-section-label">Generation</div>
+            <div class="gen-grid" id="gen-grid"></div>
           </div>
-        </div>
-        <div style="display:flex;flex-direction:column;gap:6px">
-          <div style="font-size:13px;font-weight:700;color:#ccc">Random Team Builder</div>
-          <div style="font-size:11px;color:#555;margin-top:-2px">Generate replaces your team. Add appends to it.</div>
-          <div class="random-row">
-            <input class="random-input" type="number" id="random-count" min="1" max="1025" placeholder="e.g. 6">
-            <div class="random-btns">
-              <button class="random-btn" id="random-btn-generate" onclick="generateRandomTeam()" disabled title="Clear team and generate X Pokémon from current filters">🎲 Generate</button>
-              <button class="random-btn" id="random-btn-add" onclick="addRandomPokemon()" disabled title="Add X more random Pokémon to existing team">+ Add</button>
+          <div>
+            <div class="filter-section-label">Type</div>
+            <div class="type-grid" id="type-grid"></div>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:10px">
+            <div class="filter-section-label" style="margin-bottom:0">Options</div>
+            <div class="toggle-row">
+              <span>Skip already-decided Pokémon</span>
+              <label class="toggle-wrap"><input type="checkbox" id="skip-decided" checked><div class="toggle-track"></div></label>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:5px">
+              <div style="font-size:13px;font-weight:700;color:#ccc">Legendary &amp; Mythical</div>
+              <div class="select-wrap">
+                <select id="legendary-select">
+                  <option value="include">Include Legendary &amp; Mythical</option>
+                  <option value="omit">Omit Legendary &amp; Mythical</option>
+                  <option value="only">Only show Legendary &amp; Mythical</option>
+                </select>
+              </div>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:6px">
+              <div style="font-size:13px;font-weight:700;color:#ccc">Random Team Builder</div>
+              <div style="font-size:11px;color:#555;margin-top:-2px">Generate replaces your team. Add appends to it.</div>
+              <div class="random-row">
+                <input class="random-input" type="number" id="random-count" min="1" max="1025" placeholder="e.g. 6">
+                <div class="random-btns">
+                  <button class="random-btn" id="random-btn-generate" onclick="generateRandomTeam()" disabled title="Clear team and generate X Pokémon from current filters">🎲 Generate</button>
+                  <button class="random-btn" id="random-btn-add" onclick="addRandomPokemon()" disabled title="Add X more random Pokémon to existing team">+ Add</button>
+                </div>
+              </div>
+              <div id="random-result"></div>
             </div>
           </div>
-          <div id="random-result"></div>
         </div>
-      </div>
-    </div>
-    <div id="session-preview">Loading Pokémon list…</div>
-    <button class="start-btn" id="start-btn" disabled>Start Swiping</button>
-    <div class="save-bar">
-      <button class="save-btn" onclick="exportSave()">⬇ Export save</button>
-      <label class="save-btn" style="cursor:pointer">⬆ Import save<input type="file" id="import-file" accept=".json" onchange="importSave(event)"></label>
-      <button class="save-btn danger" onclick="clearSave()">✕ Clear all data</button>
-    </div>
-    </div><!-- /screen-filter -->
+        <div id="session-preview">Loading Pokémon list…</div>
+        <button class="start-btn" id="start-btn" disabled>Start Swiping</button>
+        <div class="save-bar">
+          <button class="save-btn" onclick="exportSave()">⬇ Export save</button>
+          <label class="save-btn" style="cursor:pointer">⬆ Import save<input type="file" id="import-file" accept=".json" onchange="importSave(event)"></label>
+          <button class="save-btn danger" onclick="clearSave()">✕ Clear all data</button>
+        </div>
+      </div><!-- /screen-filter -->
 
-    <!-- POKÉDEX SIDEBAR — slides in to the right of the filter card -->
+      <!-- SWIPE SCREEN -->
+      <div id="screen-swipe">
+        <div id="progress-wrap">
+          <div id="progress-bar-bg"><div id="progress-bar-fill" style="width:0%"></div></div>
+          <div id="progress-labels"><span id="prog-left"></span><span id="prog-right"></span></div>
+        </div>
+        <div id="card-area"><div class="poke-card card-loading">Loading…</div></div>
+        <div id="btn-row">
+          <button class="action-btn" id="btn-undo" onclick="undoLastSwipe()" disabled title="Undo last swipe">
+            ↩<span class="undo-label">UNDO</span>
+          </button>
+          <button class="action-btn btn-pass" id="btn-pass">✗</button>
+          <button class="action-btn btn-keep" id="btn-keep">♥</button>
+          <button class="action-btn btn-filters" id="btn-filters" style="font-size:18px">⚙</button>
+        </div>
+      </div><!-- /screen-swipe -->
+
+      <!-- DONE SCREEN -->
+      <div id="screen-done">
+        <div style="font-size:48px;text-align:center">🎉</div>
+        <div class="app-title" style="font-size:22px">Session complete!</div>
+        <div id="done-msg" style="font-size:13px;color:#888;text-align:center"></div>
+        <button class="start-btn" style="margin-top:.5rem" onclick="goToFilters()">← Back to filters</button>
+      </div><!-- /screen-done -->
+
+    </div><!-- /screens-col -->
+
+    <!-- POKÉDEX SIDEBAR — always in this row, slides in to the right on all screens -->
     <div id="dex-sidebar">
       <div id="dex-top">
         <div id="dex-top-bar">
@@ -513,37 +550,10 @@ html,body{height:100%;background:#111;font-family:'Nunito',sans-serif;overflow:h
       </div>
     </div><!-- /dex-sidebar -->
 
-  </div><!-- /filter-dex-row -->
+  </div><!-- /content-dex-row -->
 
   <!-- DEX BACKDROP (mobile bottom-sheet overlay) -->
   <div id="dex-backdrop" onclick="toggleDex()"></div>
-
-  <!-- SWIPE SCREEN -->
-  <div id="screen-swipe">
-    <div id="progress-wrap">
-      <div id="progress-bar-bg"><div id="progress-bar-fill" style="width:0%"></div></div>
-      <div id="progress-labels"><span id="prog-left"></span><span id="prog-right"></span></div>
-    </div>
-    <div id="card-area"><div class="poke-card card-loading">Loading…</div></div>
-    <div id="btn-row">
-      <!-- Undo -->
-      <button class="action-btn" id="btn-undo" onclick="undoLastSwipe()" disabled title="Undo last swipe">
-        ↩
-        <span class="undo-label">UNDO</span>
-      </button>
-      <button class="action-btn btn-pass" id="btn-pass">✗</button>
-      <button class="action-btn btn-keep" id="btn-keep">♥</button>
-      <button class="action-btn btn-filters" id="btn-filters" style="font-size:18px">⚙</button>
-    </div>
-  </div>
-
-  <!-- DONE SCREEN -->
-  <div id="screen-done">
-    <div style="font-size:48px;text-align:center">🎉</div>
-    <div class="app-title" style="font-size:22px">Session complete!</div>
-    <div id="done-msg" style="font-size:13px;color:#888;text-align:center"></div>
-    <button class="start-btn" style="margin-top:.5rem" onclick="goToFilters()">← Back to filters</button>
-  </div>
 </div>
 
 <!-- FULL DETAIL MODAL -->
@@ -793,7 +803,7 @@ function toggleDex() {
   dexOpen = !dexOpen;
   document.getElementById('dex-sidebar').classList.toggle('open', dexOpen);
   document.getElementById('dex-tab').classList.toggle('open', dexOpen);
-  document.getElementById('filter-dex-row').classList.toggle('dex-open', dexOpen);
+  document.getElementById('content-dex-row').classList.toggle('dex-open', dexOpen);
   document.getElementById('dex-backdrop').classList.toggle('visible', dexOpen);
   if (dexOpen) { renderDexGrid(); renderTypeCoverage(); }
 }
